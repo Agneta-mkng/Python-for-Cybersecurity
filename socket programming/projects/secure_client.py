@@ -2,6 +2,19 @@ import socket
 import getpass
 import ssl
 
+def authenticate(tls_socket):
+    prompt = tls_socket.recv(1024).decode("UTF-8").strip()
+    if not prompt or prompt.startswith("Error : Too many"):
+        print(prompt)
+        return
+    username = input(prompt+ "\n")
+    tls_socket.sendall((username + "\n").encode("UTF-8"))
+    
+    prompt = tls_socket.recv(1024).decode("UTF-8").strip()
+    password = getpass.getpass(prompt + "\n")
+    tls_socket.sendall((password + "\n").encode("UTF-8"))
+    return True
+                
 
 def secure_client():
     context = ssl.create_default_context(cafile="certs/server.crt")
@@ -12,29 +25,26 @@ def secure_client():
             with context.wrap_socket(raw_socket, server_hostname="localhost") as tls_socket:
                 print("Connected using", tls_socket.version())
                 while True:
-                    prompt = tls_socket.recv(1024).decode("UTF-8").strip()
-                    if not prompt or prompt.startswith("Error : Too many"):
-                        print(prompt)
+
+                    if not authenticate(tls_socket):
                         return
 
-                    username = input(prompt+ "\n")
-                    tls_socket.sendall((username + "\n").encode("UTF-8"))
-
-                    prompt = tls_socket.recv(1024).decode("UTF-8").strip()
-                    password = getpass.getpass(prompt + "\n")
-                    tls_socket.sendall((password + "\n").encode("UTF-8"))
-            
                     #Receive authentication response
                     response = tls_socket.recv(1024).decode("UTF-8")
-                    print(response)
-                    break
-
+                    print(response.strip())
+                    if response.startswith("Successful ..."):
+                        break
+                    if response.startswith("Error : Invalid login ..."):
+                        return
+                    if response.startswith("Error : Too many ..."):
+                        return
+                
                 userInput = input("->")
                 while userInput.strip().lower() != "bye":
                     try:
                         tls_socket.sendall((userInput + "\n").encode("UTF-8"))
                     except UnicodeEncodeError:
-                        print("Unable to decode the message")
+                        print("Unable to encode the message")
                         userInput = input("->")
                         continue
 

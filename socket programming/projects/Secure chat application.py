@@ -60,7 +60,7 @@ def authenticate(client_socket,message_buffer):
         if users.get(username) == password:
             send_line(client_socket,"Successful login")
             return True,message_buffer
-        send_line(client_socket, "Error : Invalid login details! ")
+        send_line(client_socket, f"Error : Invalid login details! \n {max_login_attempts-(attempt+1)} attempt(s) remaining.")
     send_line(client_socket, "Error : Too many failed attempts")
     return False,message_buffer
         
